@@ -6,6 +6,8 @@ import {
   sendPasswordResetEmail, sendEmailVerification
 } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
 
+import { validarRegistro } from './validar-registro.js';
+
 export function inicializarSesion(app, avisarListo) {
   const auth = getAuth(app);
   let creandoInvitado = false;
@@ -52,6 +54,7 @@ export function inicializarSesion(app, avisarListo) {
 
   window.cuentaFirebase = {
     async registrar(correo, clave) {
+      validarRegistro(correo, clave);
       const usuario = auth.currentUser;
       if (usuario && !usuario.isAnonymous) throw new Error('Ya tenés una sesión iniciada.');
       const resultado = usuario

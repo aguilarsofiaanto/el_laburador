@@ -1193,14 +1193,14 @@ function dibujarClientes() {
  
   // frameCount avanza solo; el módulo (%) hace que al llegar
   // al final del recorrido reaparezcan del otro lado.
-  const vecinaX = ((t * 0.5) % 2400) - 1200;
+  const vecinaX = (t % 2400) - 1200;
   dibujarClienteVecina(vecinaX, 450);
  
-  const pibeX = 1200 - ((t * 0.8) % 2400);
+  const pibeX = 1200 - ((t * 1.6) % 2400);
   dibujarClientePibe(pibeX, 500);
  
   // El señor va lento y se frena cada tanto
-  const avance = (t * 0.28) % 2400;
+  const avance = (t * 0.56) % 2400;
   const pausa = sin(t * 0.8) > 0.7 ? 0 : avance;
   dibujarClienteSenor(pausa - 1200, 430);
 }

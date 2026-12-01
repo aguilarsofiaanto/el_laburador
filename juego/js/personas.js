@@ -137,9 +137,9 @@ let senorX = -900;
 function dibujarSenor() {
   if (!personaLista('senor')) return;
   const descansando = sin(frameCount * 0.6) > 0.75;
-  if (!descansando) senorX += 0.28;
+  if (!descansando) senorX += 0.56;
   if (senorX > 1200) senorX = -1200;
-  dibujarPersona('senor', senorX, 430, 90, descansando ? 'quieto' : 'caminar', 0.28);
+  dibujarPersona('senor', senorX, 430, 90, descansando ? 'quieto' : 'caminar', 0.56);
 }
 
 // El chorro: pasa despacio, se frena frente a la ventanita
@@ -156,7 +156,7 @@ function dibujarLadron() {
     return;
   }
 
-  ladronX += 0.6;
+  ladronX += 1.2;
   if (!ladronYaMiro && ladronX > -20) {
     ladronEspera = 60 * 6;   // 6 segundos mirando
     ladronYaMiro = true;
@@ -165,16 +165,16 @@ function dibujarLadron() {
     ladronX = -1200;
     ladronYaMiro = false;
   }
-  dibujarPersona('ladron', ladronX, 535, 90, 'caminar', 0.6);
+  dibujarPersona('ladron', ladronX, 535, 90, 'caminar', 1.2);
 }
 
 // Todos los de la vereda que no son el policía, el abogado ni el capo
 function dibujarGenteDelBarrio() {
   // Los que pasan caminando
-  dibujarCaminante('marian', 0.5, 450, 0);
-  dibujarCaminante('pibe', -0.8, 500, 700);
-  dibujarCaminante('flaco', 0.65, 515, 1500);
-  dibujarCaminante('rubio', -0.55, 470, 300);
+  dibujarCaminante('marian', 1, 450, 0);
+  dibujarCaminante('pibe', -1.6, 500, 700);
+  dibujarCaminante('flaco', 1.3, 515, 1500);
+  dibujarCaminante('rubio', -1.1, 470, 300);
   dibujarSenor();
   dibujarLadron();
 
