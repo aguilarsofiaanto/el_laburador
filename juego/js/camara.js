@@ -30,8 +30,8 @@ function cambiarMouseInvertido(activado) {
   } catch {}
 }
 
-const VEL_MOV    = 7;
-const VEL_CORRER = 11;
+const VEL_MOV    = 14;
+const VEL_CORRER = 22;
 const RADIO_JUGADOR = 18;
 
 const ESTANTES_LATERALES = [
@@ -158,9 +158,9 @@ function puedeMirarJugador() {
     !escribiendoEnCampo() && (!panel || panel.classList.contains('oculto'));
 }
 
-function girarVista(dx, dy) {
+function girarVista(dx, dy, invertirVertical = mouseInvertido) {
   camAngulo += dx * 0.4;
-  const direccionVertical = mouseInvertido ? -1 : 1;
+  const direccionVertical = invertirVertical ? -1 : 1;
   camPitch = constrain(camPitch - dy * 0.2 * direccionVertical, -35, 35);
 }
 
@@ -220,7 +220,8 @@ function mouseDragged(evento) {
 
 document.addEventListener('mousemove', (evento) => {
   if (mouseEstaFijado() && puedeMirarJugador()) {
-    girarVista(evento.movementX, evento.movementY);
+    // La cámara apunta hacia -sin(camAngulo) en X.
+    girarVista(-evento.movementX, evento.movementY, false);
   }
 });
 

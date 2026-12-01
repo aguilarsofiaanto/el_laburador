@@ -48,6 +48,8 @@ function errorCuenta(error) {
   const mensajes = {
     'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Iniciá sesión o recuperá tu contraseña.',
     'auth/credential-already-in-use': 'Ese correo ya tiene una cuenta. Iniciá sesión para usarla.',
+    'registro/correo': 'Ingresá un correo completo, por ejemplo nombre@dominio.com.',
+    'registro/palabra': 'Elegí un correo y una contraseña sin insultos.',
     'auth/invalid-email': 'Revisá el formato del correo.',
     'auth/weak-password': 'Elegí una contraseña de al menos 6 caracteres.',
     'auth/password-does-not-meet-requirements': 'La contraseña no cumple los requisitos del proyecto.',
