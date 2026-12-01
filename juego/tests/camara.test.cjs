@@ -31,7 +31,8 @@ test('invertir el mouse conserva el giro horizontal y guarda la preferencia', ()
   c.contexto.cambiarMouseInvertido(true);
   c.contexto.girarVista(10, 20);
   assert.equal(c.evaluar('camPitch'), 0);
-  assert.equal(c.evaluar('camAngulo'), 8);
+  // Mover a la derecha baja camAngulo: la cámara mira a la derecha
+  assert.equal(c.evaluar('camAngulo'), -8);
   assert.equal(preferencias.get('elLaburador.mouseInvertido'), '1');
   c.contexto.girarVista(0, 1000);
   assert.equal(c.evaluar('camPitch'), 35);
@@ -86,7 +87,7 @@ test('el mouse capturado gira con movimiento relativo y limita la inclinación',
   const evento = new Event('mousemove');
   Object.assign(evento, { movementX: 100, movementY: -1000 });
   c.document.dispatchEvent(evento);
-  assert.equal(c.evaluar('camAngulo'), 40);
+  assert.equal(c.evaluar('camAngulo'), -40);
   assert.equal(c.evaluar('camPitch'), 35);
 });
 
@@ -112,7 +113,19 @@ test('un navegador que rechaza la captura deja disponible el modo arrastrar', as
   assert.equal(c.contexto.mouseEstaFijado(), false);
   Object.assign(c.contexto, { mouseX: 10, pmouseX: 0, mouseY: 5, pmouseY: 0 });
   c.contexto.mouseDragged({ target: c.canvas });
-  assert.equal(c.evaluar('camAngulo'), 4);
+  assert.equal(c.evaluar('camAngulo'), -4);
+});
+
+test('deslizar el dedo a la derecha gira igual que el mouse', () => {
+  const c = camara();
+  c.contexto.window.innerWidth = 1000;
+  const toque = (clientX, clientY) => ({
+    changedTouches: [{ identifier: 1, clientX, clientY }], preventDefault() {}
+  });
+  c.contexto.pantallaInicio(toque(700, 300));   // mitad derecha = mirar
+  c.contexto.pantallaMovimiento(toque(710, 305));
+  assert.equal(c.evaluar('camAngulo'), -4);
+  assert.equal(c.evaluar('camPitch'), -1);
 });
 
 test('Escape libera la captura aunque el navegador no lo haga automáticamente', async () => {

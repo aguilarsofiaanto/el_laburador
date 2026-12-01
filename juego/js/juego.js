@@ -61,6 +61,61 @@ function setup() {
 // un try/catch: si algo falla, se pierde ESE cuadro y nada más.
 let erroresDeDibujo = 0;
 
+// ---- Tiempo del juego ----
+// Todo lo que se mueve (el jugador, la gente de la vereda, el tubo
+// que parpadea) avanzaba un poquito EN CADA CUADRO, pensando en 60
+// cuadros por segundo. En una compu que dibuja 30, todo iba a la
+// mitad de velocidad. Ahora se mira cuánto tiempo pasó de verdad
+// (deltaTime, en milisegundos) y se avanza lo que corresponde:
+//   pasoTiempo  → cuántos "cuadros de 60 FPS" duró este (1 = normal)
+//   tiempoJuego → la suma de todos los pasos (reemplaza a frameCount)
+let pasoTiempo = 1;
+let tiempoJuego = 0;
+
+function avanzarTiempoJuego() {
+  // Tope de 3: si la pestaña estuvo trabada un rato, que nadie dé
+  // un salto enorme (ni el jugador atraviese una pared).
+  pasoTiempo = Math.min(deltaTime / (1000 / 60), 3);
+  tiempoJuego += pasoTiempo;
+}
+
+// ---- Calidad automática ----
+// En pantallas con escala (125 %, 150 %, retina) el juego dibuja más
+// píxeles de los que se ven, para que quede más nítido. La placa de
+// video de muchas notebooks no lo banca. Si un rato después de
+// arrancar el juego va a menos de FPS_MINIMO cuadros por segundo, se
+// baja a 1 píxel dibujado por píxel de pantalla. Se decide una sola
+// vez y solo para abajo, así la imagen no salta de un lado al otro.
+const FPS_MINIMO = 40;
+const MEDICION_FPS = { esperarMs: 2000, medirMs: 3000, cuadros: 0, ms: 0 };
+let calidadDecidida = false;
+
+function ajustarCalidadSegunFPS() {
+  if (calidadDecidida || !juegoIniciado) return;
+  if (pixelDensity() <= 1) { calidadDecidida = true; return; } // ya está al mínimo
+  if (document.hidden) return;   // pestaña oculta: el navegador frena todo
+
+  // Los primeros 2 segundos no cuentan (carga música, arma sombreadores)
+  if (MEDICION_FPS.esperarMs > 0) {
+    MEDICION_FPS.esperarMs -= deltaTime;
+    return;
+  }
+
+  MEDICION_FPS.cuadros++;
+  MEDICION_FPS.ms += deltaTime;
+  if (MEDICION_FPS.ms < MEDICION_FPS.medirMs) return;
+
+  calidadDecidida = true;
+  const fps = MEDICION_FPS.cuadros * 1000 / MEDICION_FPS.ms;
+  if (fps < FPS_MINIMO) {
+    pixelDensity(1);
+    // pixelDensity() rearma el lienzo y p5 vuelve a la perspectiva de
+    // fábrica: hay que poner otra vez la del jugador (plano cercano).
+    ajustarPerspectivaJugador(width, height);
+    console.info(`El juego iba a ${fps.toFixed(0)} FPS: se bajó la resolución para que ande más fluido.`);
+  }
+}
+
 function draw() {
   // Cuántos push() hay abiertos al empezar el cuadro. Si un error corta
   // el cuadro a la mitad, quedan push() sin su pop(): se cierran en el
@@ -68,6 +123,8 @@ function draw() {
   const pushAbiertos = p5.instance._styles.length;
 
   try {
+    avanzarTiempoJuego();
+    ajustarCalidadSegunFPS();
     background(10, 9, 8);
 
     actualizarMouseFijado();

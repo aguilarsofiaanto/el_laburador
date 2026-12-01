@@ -78,14 +78,14 @@ function personaLista(nombre) {
 //   giro:  hacia dónde mira (0 = hacia la calle, 180 = hacia
 //          el kiosco, 90 / -90 = caminando a los costados)
 //   modo:  'caminar', 'quieto' o 'barrer'
-//   vel:   cuánto avanza por frame (el paso se sincroniza con
-//          eso, así no "patina" sobre la vereda)
+//   vel:   cuánto avanza por cuadro a 60 FPS (el paso se sincroniza
+//          con eso, así no "patina" sobre la vereda)
 // ----------------------------------------------------------
 function dibujarPersona(nombre, x, z, giro, modo = 'quieto', vel = 0.5, desfase = 0) {
   const p = MODELOS_PERSONAS[nombre];
   if (!p || !p.listo) return;   // si no llegó entera, no se dibuja (nunca texture(null))
   const piv = PIVOTES_PERSONAS[nombre];
-  const t = frameCount + desfase;
+  const t = tiempoJuego + desfase;   // tiempoJuego: ver juego.js
 
   let piernas = 0, brazos = 0, rebote = 0;
   let brazoDer = null;   // si no es null, el brazo derecho hace otra cosa
@@ -135,7 +135,7 @@ function dibujarPieza(p, pieza, pivote, angulo) {
 // ----------------------------------------------------------
 function dibujarCaminante(nombre, vel, z, desfase) {
   if (!personaLista(nombre)) return;
-  const recorrido = (frameCount * Math.abs(vel) + desfase) % 2400;
+  const recorrido = (tiempoJuego * Math.abs(vel) + desfase) % 2400;
   const x = vel > 0 ? recorrido - 1200 : 1200 - recorrido;
   dibujarPersona(nombre, x, z, vel > 0 ? 90 : -90, 'caminar', vel, desfase);
 }
@@ -148,8 +148,8 @@ function dibujarCaminante(nombre, vel, z, desfase) {
 let senorX = -900;
 function dibujarSenor() {
   if (!personaLista('senor')) return;
-  const descansando = sin(frameCount * 0.6) > 0.75;
-  if (!descansando) senorX += 0.28;
+  const descansando = sin(tiempoJuego * 0.6) > 0.75;
+  if (!descansando) senorX += 0.28 * pasoTiempo;
   if (senorX > 1200) senorX = -1200;
   dibujarPersona('senor', senorX, 430, 90, descansando ? 'quieto' : 'caminar', 0.28);
 }
@@ -163,12 +163,12 @@ function dibujarLadron() {
   if (!personaLista('ladron')) return;
 
   if (ladronEspera > 0) {
-    ladronEspera--;
+    ladronEspera -= pasoTiempo;
     dibujarPersona('ladron', ladronX, 535, 180, 'quieto');
     return;
   }
 
-  ladronX += 0.6;
+  ladronX += 0.6 * pasoTiempo;
   if (!ladronYaMiro && ladronX > -20) {
     ladronEspera = 60 * 6;   // 6 segundos mirando
     ladronYaMiro = true;

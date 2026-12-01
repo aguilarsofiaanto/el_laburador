@@ -27,15 +27,28 @@ function generarColoresClutter() {
 // lienzo aparte (createGraphics) y se aplican con texture().
 // Así la madera, la pared y el piso dejan de verse como
 // plástico liso, sin bajar el rendimiento (se generan una vez).
+//
+// OJO: cuando a texture() se le pasa un lienzo de createGraphics,
+// p5 1.9 no sabe si cambió y lo vuelve a mandar a la placa de
+// video EN CADA DIBUJO (mientras cargan las texturas de Blender,
+// el piso lo mandaba 336 veces por cuadro). Por eso el lienzo se
+// copia a una imagen común (p5.Image): esa se manda una sola vez.
 // ==========================================================
 let texturaMadera, texturaMaderaOscura, texturaPared, texturaMetal, texturaPisoDetalle;
  
 function generarTexturas() {
-  texturaMadera       = crearTexturaMadera(256, 256, PALETA.maderaClara);
-  texturaMaderaOscura = crearTexturaMadera(256, 256, PALETA.maderaOscura);
-  texturaPared        = crearTexturaPared(256, 256);
-  texturaMetal        = crearTexturaMetal(128, 128);
-  texturaPisoDetalle  = crearTexturaPiso(256, 256);
+  texturaMadera       = lienzoAImagen(crearTexturaMadera(256, 256, PALETA.maderaClara));
+  texturaMaderaOscura = lienzoAImagen(crearTexturaMadera(256, 256, PALETA.maderaOscura));
+  texturaPared        = lienzoAImagen(crearTexturaPared(256, 256));
+  texturaMetal        = lienzoAImagen(crearTexturaMetal(128, 128));
+  texturaPisoDetalle  = lienzoAImagen(crearTexturaPiso(256, 256));
+}
+
+// Copia el lienzo a una p5.Image y borra el lienzo (ya no hace falta).
+function lienzoAImagen(pg) {
+  const imagen = pg.get();
+  pg.remove();
+  return imagen;
 }
  
 // Vetas de madera: franjas horizontales de tono variable más
@@ -181,34 +194,60 @@ function crearTexturaPiso(w, h) {
 // ==========================================================
  
 // Piso de baldosas: dos bucles anidados forman un damero
-function dibujarPiso() {
+//
+// Antes se dibujaban las 336 baldosas una por una en cada cuadro
+// (336 pedidos a la placa de video). Ahora se arman UNA sola vez
+// con buildGeometry() en dos modelos: todas las claras juntas y
+// todas las oscuras juntas. Cada cuadro son solo 2 dibujos.
+let pisoBaldosas = null;   // { claras, oscuras } (p5.Geometry)
+
+function armarPisoBaldosas() {
   const filas = 16, columnas = 21, tam = 90;
   const inicioX = -((columnas - 1) * tam) / 2;
   const inicioZ = -((filas - 1) * tam) / 2 - 60;
- 
-  push();
-  rotateX(90);   // acuesta el plano para que quede horizontal
-  noStroke();
- 
-  for (let f = 0; f < filas; f++) {
-    for (let c = 0; c < columnas; c++) {
-      push();
-      translate(inicioX + c * tam, inicioZ + f * tam, -220);
-      // Si la suma de fila y columna es par, un color; si no, el otro
-      const colorBaldosa = (f + c) % 2 === 0 ? PALETA.pisoClaro : PALETA.pisoOscuro;
-      if (texturaPisoDetalle) {
-        // Textura de pastina/desgaste + tinte del color de la baldosa
-        tint(...colorBaldosa);
-        texture(texturaPisoDetalle);
-      } else {
-        fill(...colorBaldosa);
+
+  // paridad 0 = baldosas donde fila + columna es par (las claras)
+  const armarColor = (paridad, colorBaldosa) => buildGeometry(() => {
+    noStroke();
+    fill(...colorBaldosa);
+    for (let f = 0; f < filas; f++) {
+      for (let c = 0; c < columnas; c++) {
+        if ((f + c) % 2 !== paridad) continue;
+        push();
+        translate(inicioX + c * tam, inicioZ + f * tam, -220);
+        plane(tam - 2, tam - 2);
+        pop();
       }
-      plane(tam - 2, tam - 2);
-      noTint();
-      pop();
     }
-  }
+  });
+
+  return {
+    claras:  armarColor(0, PALETA.pisoClaro),
+    oscuras: armarColor(1, PALETA.pisoOscuro)
+  };
+}
+
+function dibujarPiso() {
+  if (!pisoBaldosas) pisoBaldosas = armarPisoBaldosas();
+
+  push();
+  rotateX(90);   // acuesta el piso para que quede horizontal
+  noStroke();
+  dibujarBaldosas(pisoBaldosas.claras, PALETA.pisoClaro);
+  dibujarBaldosas(pisoBaldosas.oscuras, PALETA.pisoOscuro);
   pop();
+}
+
+function dibujarBaldosas(baldosas, colorBaldosa) {
+  if (texturaPisoDetalle) {
+    // Textura de pastina/desgaste + tinte del color de la baldosa
+    tint(...colorBaldosa);
+    texture(texturaPisoDetalle);
+  } else {
+    fill(...colorBaldosa);
+  }
+  model(baldosas);
+  noTint();
 }
  
 function dibujarParedes() {
@@ -1192,9 +1231,9 @@ function dibujarClientes() {
     return;
   }
 
-  const t = frameCount;
+  const t = tiempoJuego;   // ver juego.js
  
-  // frameCount avanza solo; el módulo (%) hace que al llegar
+  // tiempoJuego avanza solo; el módulo (%) hace que al llegar
   // al final del recorrido reaparezcan del otro lado.
   const vecinaX = ((t * 0.5) % 2400) - 1200;
   dibujarClienteVecina(vecinaX, 450);
@@ -1469,15 +1508,15 @@ function aplicarIluminacion() {
     // --- Tubo fluorescente del techo, con parpadeo irregular ---
     // Dos ondas de distinta frecuencia hacen que el parpadeo no
     // sea rítmico, como pasa con los tubos viejos de verdad.
-    const parpadeo = (sin(frameCount * 3.7) * 0.5 + 0.5) * 0.10
-                   + (sin(frameCount * 11.3) * 0.5 + 0.5) * 0.05;
+    const parpadeo = (sin(tiempoJuego * 3.7) * 0.5 + 0.5) * 0.10
+                   + (sin(tiempoJuego * 11.3) * 0.5 + 0.5) * 0.05;
     const tubo = 1 - parpadeo;
  
     pointLight(214 * tubo, 220 * tubo, 206 * tubo, 0, -215, 40);
     pointLight(176 * tubo, 182 * tubo, 172 * tubo, 0, -215, -180);
  
     // --- Neón del cartel: pulsa suave sobre la ventanita ---
-    const pulso = 0.86 + sin(frameCount * 1.6) * 0.14;
+    const pulso = 0.86 + sin(tiempoJuego * 1.6) * 0.14;
     pointLight(
       PALETA.neon[0] * pulso,
       PALETA.neon[1] * pulso,
@@ -1556,10 +1595,14 @@ function dibujarNiebla() {
     { z: 640,  alpha: 8  }
   ];
  
+  // Sin luces: son 4 rectángulos que tapan casi toda la pantalla y
+  // calcularles las luces costaba un tercio de cada cuadro. Como la
+  // luz los oscurecía más o menos a la mitad, el color ya va a la mitad.
+  noLights();
   for (const capa of capas) {
     push();
     translate(0, 40, capa.z);
-    fill(78, 76, 92, capa.alpha);
+    fill(39, 38, 46, capa.alpha);
     plane(3000, 900);
     pop();
   }

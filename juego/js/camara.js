@@ -116,7 +116,9 @@ function actualizarMovimientoJugador() {
 
   // Shift = correr (o joystick al máximo)
   const corriendo = (keyIsDown(SHIFT) && (mx !== 0 || mz !== 0)) || corriendoJoystick;
-  const velocidad = corriendo ? VEL_CORRER : VEL_MOV;
+  // pasoTiempo (juego.js) es 1 a 60 FPS y 2 a 30 FPS: así el
+  // jugador camina igual de rápido aunque la compu dibuje menos.
+  const velocidad = (corriendo ? VEL_CORRER : VEL_MOV) * pasoTiempo;
 
   const indicador = document.getElementById('indicadorCorrer');
   if (indicador) indicador.classList.toggle('oculto', !corriendo);
@@ -158,7 +160,8 @@ function puedeMirarJugador() {
     !escribiendoEnCampo() && (!panel || panel.classList.contains('oculto'));
 }
 
-// Gira la cámara con el mouse (arrastrando o con el mouse fijado).
+// Gira la cámara con el mouse (arrastrando o con el mouse fijado)
+// y con el dedo en el celular.
 // Horizontal: mover el mouse a la derecha mira a la derecha. Antes
 // era "+=" y quedaba al revés: con camAngulo más grande la cámara
 // mira hacia -X, que es la izquierda (la tecla A también va a -X).
@@ -396,8 +399,10 @@ function pantallaMovimiento(e) {
       const dx = t.clientX - lookPrevX;
       const dy = t.clientY - lookPrevY;
 
-      camAngulo += dx * 0.4;
-      camPitch = constrain(camPitch - dy * 0.2, -35, 35);
+      // Mismo giro que el mouse: deslizar el dedo a la derecha mira
+      // a la derecha. Antes tenía su propia cuenta ("+=") y en el
+      // celular la cámara seguía girando al revés.
+      girarVista(dx, dy);
 
       lookPrevX = t.clientX;
       lookPrevY = t.clientY;
